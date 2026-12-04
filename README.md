@@ -2,7 +2,7 @@
 
 Workspace workflows for the Terra ampseq prototype. Calling and single-run QC stay in [mad4hatter-wdl](https://github.com/EPPIcenter/mad4hatter-wdl). Summing reads and scoring that sum stays in [ampseq-qc](https://github.com/EPPIcenter/ampseq-qc) as `score_pooled_specimen()`.
 
-This branch is `terra-prototype`. `main` stays empty, so there is no Dockstore release. Import these workflow files into the prototype workspace from this branch.
+This branch is `terra-prototype`. `main` stays empty. `.dockstore.yml` on this branch registers the seven workflows with Dockstore as unpublished versions named `terra-prototype`. In Terra, import each one from Dockstore and select that version. Launch with Terra from the Dockstore page if the Terra search does not list an unpublished workflow.
 
 The Python image is `ghcr.io/eppicenter/ampseq-terra:terra-prototype`. GitHub Actions publishes it on push to this branch. It is not tagged `latest`. Scoring tasks use `ghcr.io/eppicenter/ampseq-qc:terra-prototype`.
 

@@ -1,0 +1,57 @@
+version: 1.2
+workflows:
+  - name: RegisterRun
+    subclass: WDL
+    primaryDescriptorPath: /wdl/RegisterRun.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: CheckTables
+    subclass: WDL
+    primaryDescriptorPath: /wdl/CheckTables.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: UpdateSpecimenDetails
+    subclass: WDL
+    primaryDescriptorPath: /wdl/UpdateSpecimenDetails.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: UpdateSpecimens
+    subclass: WDL
+    primaryDescriptorPath: /wdl/UpdateSpecimens.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: PoolLibrarySamples
+    subclass: WDL
+    primaryDescriptorPath: /wdl/PoolLibrarySamples.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: ExportPmo
+    subclass: WDL
+    primaryDescriptorPath: /wdl/ExportPmo.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
+
+  - name: CrossRunControls
+    subclass: WDL
+    primaryDescriptorPath: /wdl/CrossRunControls.wdl
+    readMePath: /README.md
+    filters:
+      branches:
+        - terra-prototype
