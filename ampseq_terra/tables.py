@@ -19,7 +19,6 @@ ENTITIES = (
     "sequencing_run",
     "control_hit",
     "analysis_set",
-    "workspace_settings",
 )
 
 
