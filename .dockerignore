@@ -1,0 +1,7 @@
+.git
+.github
+tests
+tables
+wdl
+**/__pycache__
+*.pyc

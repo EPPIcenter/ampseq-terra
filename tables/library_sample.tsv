@@ -1,0 +1,1 @@
+entity:library_sample_id	specimen_id	sequencing_run_id	library_sample_name	read1	read2	sample_type	batch	column	row	parasitemia	data_type	use_in_pool	Library_sample_qc_status	mean_prop_good_loci	postprocessed_read_count	batch_pass

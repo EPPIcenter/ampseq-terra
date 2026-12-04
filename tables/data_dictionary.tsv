@@ -1,0 +1,10 @@
+column	allowed_values
+run_decision	pending,pass,fail
+specimen_qc_status	pending,pass
+Library_sample_qc_status	pass,repool,reprep
+use_in_pool	true,false
+sample_type	sample,positive,negative
+data_type	illumina_amp,nanopore,wgs,allele_table_only,pmo_only
+exclude_from_analysis	true,false
+batch_pass	PASS,CheckManually,NoControls
+call_source_kind	library_sample,pool
