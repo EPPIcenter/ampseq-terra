@@ -1,1 +1,2 @@
 entity:specimen_id	specimen_qc_status	call_source	call_source_kind	call_table	exclude_from_analysis	collection_country	collection_date	host_age	host_sex	parasitemia	specimen_notes
+DELETE_ME	pending	DELETE_ME	library_sample	DELETE_ME	true	DELETE_ME	DELETE_ME	DELETE_ME	DELETE_ME	DELETE_ME	DELETE_ME

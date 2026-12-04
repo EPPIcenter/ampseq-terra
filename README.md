@@ -20,7 +20,7 @@ The Python image is `ghcr.io/eppicenter/ampseq-terra:terra-prototype`. GitHub Ac
 
 ## Tables
 
-Import the header TSVs in `tables/` before the first run, in this order: `specimen`, `library_sample`, `sequencing_run`, `control_hit`, `analysis_set`, `workspace_settings`. `tables/data_dictionary.tsv` is the allowed-value list Check tables uses. Terra will not enforce it itself.
+Import the TSVs in `tables/` before the first run, in this order: `specimen`, `library_sample`, `sequencing_run`, `control_hit`, `analysis_set`, `workspace_settings`. Each of the first five has one `DELETE_ME` row with a value in every column, because Terra drops blank columns and does not keep a table with no rows. Delete that row after a real row exists. `workspace_settings` keeps the row `settings`; replace its `DELETE_ME` cells with this workspace. `tables/data_dictionary.tsv` is the allowed-value list Check tables uses. Terra will not enforce it itself. Upload that file under Data → Files.
 
 `run_decision` is `pending` when Register creates the run. Calling and QC do not change it. `specimen_qc_status` is computed by Update specimens and Pool.
 
