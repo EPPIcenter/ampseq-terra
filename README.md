@@ -10,7 +10,7 @@ The Python image is `ghcr.io/eppicenter/ampseq-terra:terra-prototype`. GitHub Ac
 
 | Workflow | When the lab runs it |
 |---|---|
-| `wdl/RegisterRun.wdl` | After the FASTQ uploader creates a paired-end table. Matches it to the manifest and appends `sequencing_run`, `library_sample`, and missing `specimen` rows. A mismatch or an existing run id writes `match_report.tsv` and does not change the tables. |
+| `wdl/RegisterRun.wdl` | After the FASTQ uploader creates a `sample_set` named as the run id. Launch from that one set. The run id is `this.sample_set_id`; FASTQs come from `this.samples.sample_id` / `read1` / `read2`. The only file input is the QC manifest. A mismatch or an existing run id writes `match_report.tsv` and does not change the tables. |
 | `wdl/CheckTables.wdl` | On the new sequencing run, before Mad4Hatter. A missing negative control is reported and does not block calling. |
 | `wdl/UpdateSpecimenDetails.wdl` | When metadata arrives later. Writes only non-blank cells. Does not create specimens and does not change computed QC columns. |
 | `wdl/UpdateSpecimens.wdl` | After a person sets `run_decision`. No row selection. One passing library sample on a passed run sets `specimen_qc_status = pass`. Two or more, on two or more runs, are scored with `score_pooled_specimen()`. |
@@ -26,7 +26,7 @@ Import the TSVs in `tables/` before the first run, in this order: `specimen`, `l
 
 `run_decision` is `pending` when Register creates the run. Calling and QC do not change it. `specimen_qc_status` is computed by Update specimens and Pool.
 
-A blank `specimen_id` in the manifest becomes the manifest `sample_name`. The library-sample id is `{run_id}_{sample_name}`.
+A blank `specimen_id` in the manifest becomes the manifest `sample_name`. The library-sample id is `{run_id}_{sample_name}`. Name the data-uploader collection as the run id so the `sample_set` id matches.
 
 ## Tests
 

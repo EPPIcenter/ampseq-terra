@@ -17,6 +17,53 @@ class RegisterRefusal(Exception):
         super().__init__(f"{len(report)} registration problem(s).")
 
 
+def fastq_table_from_arrays(
+    sample_ids: list[str],
+    read1: list[str],
+    read2: list[str],
+) -> list[dict[str, str]]:
+    """Build the FASTQ table Register expects from a Terra sample_set.
+
+    Use ``Array[String]`` for the read paths in WDL so Cromwell keeps the
+    ``gs://`` URIs instead of localizing the FASTQs.
+    """
+    if not (len(sample_ids) == len(read1) == len(read2)):
+        raise RegisterRefusal(
+            [
+                {
+                    "name": "",
+                    "side": "fastq",
+                    "status": "invalid",
+                    "specimen_id": "",
+                    "detail": (
+                        "sample_ids, read1, and read2 must be the same length "
+                        f"(got {len(sample_ids)}, {len(read1)}, {len(read2)})."
+                    ),
+                }
+            ]
+        )
+    if not sample_ids:
+        raise RegisterRefusal(
+            [
+                {
+                    "name": "",
+                    "side": "fastq",
+                    "status": "invalid",
+                    "specimen_id": "",
+                    "detail": "The selected sample_set has no samples.",
+                }
+            ]
+        )
+    return [
+        {
+            "sample_id": text(sample_id),
+            "read1": text(path1),
+            "read2": text(path2),
+        }
+        for sample_id, path1, path2 in zip(sample_ids, read1, read2)
+    ]
+
+
 def _fastq_rows(fastq_table: list[dict[str, str]]) -> dict[str, dict[str, str]]:
     indexed: dict[str, dict[str, str]] = {}
     duplicates: list[str] = []

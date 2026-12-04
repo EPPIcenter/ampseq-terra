@@ -10,7 +10,7 @@ from ampseq_terra.controls import recurring_negative_targets, runs_awaiting_revi
 from ampseq_terra.export_pmo import library_metadata, real_library_samples, specimen_metadata
 from ampseq_terra.names import library_sample_id, sample_name_from_fastq
 from ampseq_terra.pool import ticked_pools
-from ampseq_terra.register import RegisterRefusal, plan_registration
+from ampseq_terra.register import RegisterRefusal, fastq_table_from_arrays, plan_registration
 from ampseq_terra.specimen_details import SpecimenUpdateRefusal, plan_specimen_updates
 from ampseq_terra.specimens import plan_specimen_status
 
@@ -87,6 +87,26 @@ class RegisterTest(unittest.TestCase):
                 existing_specimen_ids=set(),
             )
         self.assertEqual(caught.exception.report[0]["status"], "exists")
+
+    def test_sample_set_arrays_build_fastq_table(self):
+        table = fastq_table_from_arrays(
+            ["SP1_S1_L001", "NEG_S2_L001"],
+            ["gs://bucket/SP1_S1_L001_R1_001.fastq.gz", "gs://bucket/NEG_S2_L001_R1_001.fastq.gz"],
+            ["gs://bucket/SP1_S1_L001_R2_001.fastq.gz", "gs://bucket/NEG_S2_L001_R2_001.fastq.gz"],
+        )
+        planned = plan_registration(
+            run_id="runA",
+            fastq_table=table,
+            manifest=[manifest_row("SP1"), manifest_row("NEG", "negative")],
+            existing_run_ids=set(),
+            existing_specimen_ids=set(),
+        )
+        self.assertEqual(planned["library_sample"][0]["read1"], "gs://bucket/SP1_S1_L001_R1_001.fastq.gz")
+
+    def test_sample_set_array_length_mismatch_is_refused(self):
+        with self.assertRaises(RegisterRefusal) as caught:
+            fastq_table_from_arrays(["SP1"], ["gs://a"], ["gs://b", "gs://c"])
+        self.assertEqual(caught.exception.report[0]["status"], "invalid")
 
 
 class CheckTest(unittest.TestCase):
