@@ -1,16 +1,25 @@
 version 1.0
+import "get_terra_env_info.wdl" as TerraEnv
 
 workflow CrossRunControls {
     input {
-        String workspace_namespace
-        String workspace_name
+        String? workspace_namespace
+        String? workspace_name
         String docker_image = "ghcr.io/eppicenter/ampseq-terra:terra-prototype"
+    }
+
+    if (!defined(workspace_namespace) || !defined(workspace_name)) {
+        call TerraEnv.get_terra_env_info as detect_workspace {
+            input:
+                namespace = workspace_namespace,
+                workspace = workspace_name,
+        }
     }
 
     call page {
         input:
-            workspace_namespace = workspace_namespace,
-            workspace_name = workspace_name,
+            workspace_namespace = select_first([workspace_namespace, detect_workspace.workspace_namespace]),
+            workspace_name = select_first([workspace_name, detect_workspace.workspace_name]),
             docker_image = docker_image,
     }
 

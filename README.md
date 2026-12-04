@@ -18,6 +18,8 @@ The Python image is `ghcr.io/eppicenter/ampseq-terra:terra-prototype`. GitHub Ac
 | `wdl/ExportPmo.wdl` | For chosen specimens that passed. Builds a PMO from the real library samples, validates it, and writes the specimen call tables beside it. |
 | `wdl/CrossRunControls.wdl` | Lists targets that recur in negative controls, and runs still `pending` or `CheckManually`. |
 
+All seven workflows auto-detect `workspace_namespace` and `workspace_name` on Terra. Those inputs stay available as optional overrides for local or unusual runs.
+
 ## Tables
 
 Import the TSVs in `tables/` before the first run, in this order: `specimen`, `library_sample`, `sequencing_run`, `control_hit`, `analysis_set`. Each has one `DELETE_ME` row with a value in every column, because Terra drops blank columns and does not keep a table with no rows. Delete that row after a real row exists. `tables/data_dictionary.tsv` copies the allowed values already stored in the workflow image.
