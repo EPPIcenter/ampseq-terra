@@ -10,6 +10,7 @@ from ampseq_terra.controls import recurring_negative_targets, runs_awaiting_revi
 from ampseq_terra.export_pmo import library_metadata, real_library_samples, specimen_metadata
 from ampseq_terra.names import library_sample_id, sample_name_from_fastq
 from ampseq_terra.pool import ticked_pools
+from ampseq_terra.discover import membership_tsv, pair_upload_fastqs
 from ampseq_terra.register import RegisterRefusal, fastq_table_from_arrays, plan_registration
 from ampseq_terra.specimen_details import SpecimenUpdateRefusal, plan_specimen_updates
 from ampseq_terra.specimens import plan_specimen_status
@@ -107,6 +108,25 @@ class RegisterTest(unittest.TestCase):
         with self.assertRaises(RegisterRefusal) as caught:
             fastq_table_from_arrays(["SP1"], ["gs://a"], ["gs://b", "gs://c"])
         self.assertEqual(caught.exception.report[0]["status"], "invalid")
+
+    def test_upload_prefix_pairs_r1_r2(self):
+        pairs = pair_upload_fastqs(
+            [
+                "uploads/runA/SP1_S1_L001_R1_001.fastq.gz",
+                "uploads/runA/SP1_S1_L001_R2_001.fastq.gz",
+                "uploads/runA/NEG_S2_L001_R1_001.fastq.gz",
+                "uploads/runA/NEG_S2_L001_R2_001.fastq.gz",
+            ],
+            prefix="uploads/runA/",
+            bucket="fc-bucket",
+        )
+        self.assertEqual(len(pairs), 2)
+        self.assertEqual(pairs[0]["read1"], "gs://fc-bucket/uploads/runA/NEG_S2_L001_R1_001.fastq.gz")
+
+    def test_membership_tsv_format(self):
+        text = membership_tsv("runA", "library_sample", ["runA_SP1", "runA_NEG"])
+        self.assertTrue(text.startswith("membership:library_sample_set_id\tlibrary_sample\n"))
+        self.assertIn("runA\trunA_SP1", text)
 
 
 class CheckTest(unittest.TestCase):
@@ -300,13 +320,22 @@ class ControlsTest(unittest.TestCase):
 
 
 class RegisterCommandTest(unittest.TestCase):
-    def test_command_appends_rows_and_refuses_a_second_time(self):
+    def test_command_discovers_upload_table_and_writes_library_set(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            tables = root / "tables"
+            tables.mkdir()
             _write_tsv(
-                root / "fastq.tsv",
-                ["sample_id", "read1", "read2"],
-                [["SP1_S1_L001", "gs://b/SP1_S1_L001_R1_001.fastq.gz", "gs://b/SP1_S1_L001_R2_001.fastq.gz"]],
+                tables / "runA.tsv",
+                ["entity:runA_id", "sample_id", "read1", "read2"],
+                [
+                    [
+                        "SP1_S1_L001",
+                        "SP1_S1_L001",
+                        "gs://b/SP1_S1_L001_R1_001.fastq.gz",
+                        "gs://b/SP1_S1_L001_R2_001.fastq.gz",
+                    ]
+                ],
             )
             _write_tsv(
                 root / "manifest.tsv",
@@ -316,12 +345,10 @@ class RegisterCommandTest(unittest.TestCase):
             code = main(
                 [
                     "--tables-dir",
-                    str(root / "tables"),
+                    str(tables),
                     "register",
                     "--run-id",
                     "runA",
-                    "--fastq-table",
-                    str(root / "fastq.tsv"),
                     "--manifest",
                     str(root / "manifest.tsv"),
                     "--report",
@@ -329,16 +356,15 @@ class RegisterCommandTest(unittest.TestCase):
                 ]
             )
             self.assertEqual(code, 0)
-            self.assertIn("run_decision", (root / "tables" / "sequencing_run.tsv").read_text())
+            self.assertIn("run_decision", (tables / "sequencing_run.tsv").read_text())
+            self.assertIn("runA_SP1", (tables / "library_sample_set.membership.tsv").read_text())
             again = main(
                 [
                     "--tables-dir",
-                    str(root / "tables"),
+                    str(tables),
                     "register",
                     "--run-id",
                     "runA",
-                    "--fastq-table",
-                    str(root / "fastq.tsv"),
                     "--manifest",
                     str(root / "manifest.tsv"),
                     "--report",

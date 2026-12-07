@@ -20,6 +20,8 @@ from ampseq_terra.export_pmo import (
 )
 from ampseq_terra.gcs import download, gcs_uri_for_local_file
 from ampseq_terra.pool import ticked_pools
+from ampseq_terra.discover import discover_fastq_table
+from ampseq_terra.names import terra_name
 from ampseq_terra.register import RegisterRefusal, plan_registration
 from ampseq_terra.specimen_details import SpecimenUpdateRefusal, plan_specimen_updates
 from ampseq_terra.specimens import plan_specimen_status, pool_manifest, status_row
@@ -36,10 +38,19 @@ def main(argv: list[str] | None = None) -> int:
 
     register = sub.add_parser("register")
     register.add_argument("--run-id", required=True)
-    register.add_argument("--fastq-table", required=True)
+    register.add_argument(
+        "--fastq-table",
+        default="",
+        help="Optional TSV override. When omitted, FASTQs are discovered from the run-id upload table or uploads/{run_id}/.",
+    )
     register.add_argument("--manifest", required=True)
     register.add_argument("--data-type", default="illumina_amp")
     register.add_argument("--report", required=True)
+    register.add_argument(
+        "--skip-library-set",
+        action="store_true",
+        help="Do not create the library_sample_set used for calling.",
+    )
 
     check = sub.add_parser("check")
     check.add_argument("--run-id", required=True)
@@ -107,9 +118,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def _register(workspace, args) -> int:
     try:
+        fastq_table = read_tsv(args.fastq_table) if args.fastq_table else discover_fastq_table(workspace, args.run_id)
         planned = plan_registration(
             run_id=args.run_id,
-            fastq_table=read_tsv(args.fastq_table),
+            fastq_table=fastq_table,
             manifest=read_tsv(args.manifest),
             existing_run_ids=set(workspace.indexed("sequencing_run")),
             existing_specimen_ids=set(workspace.indexed("specimen")),
@@ -122,6 +134,9 @@ def _register(workspace, args) -> int:
     workspace.upsert("specimen", planned["specimen"])
     workspace.upsert("library_sample", planned["library_sample"])
     workspace.upsert("sequencing_run", planned["sequencing_run"])
+    if not args.skip_library_set:
+        member_ids = [row["library_sample_id"] for row in planned["library_sample"]]
+        workspace.import_membership(terra_name(args.run_id), "library_sample", member_ids)
     _write_report(args.report, planned["report"])
     return 0
 

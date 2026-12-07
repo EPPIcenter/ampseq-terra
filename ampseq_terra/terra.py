@@ -27,6 +27,12 @@ class Workspace(Protocol):
 
     def upsert(self, entity: str, rows: list[dict[str, str]]) -> None: ...
 
+    def bucket_name(self) -> str: ...
+
+    def import_membership(
+        self, set_id: str, member_entity: str, member_ids: list[str]
+    ) -> None: ...
+
 
 class DirectoryWorkspace:
     def __init__(self, directory: str | Path):
@@ -42,6 +48,15 @@ class DirectoryWorkspace:
         if rows:
             self.tables.upsert(entity, rows)
 
+    def bucket_name(self) -> str:
+        return ""
+
+    def import_membership(self, set_id: str, member_entity: str, member_ids: list[str]) -> None:
+        from ampseq_terra.discover import membership_tsv
+
+        path = self.tables.directory / f"{member_entity}_set.membership.tsv"
+        path.write_text(membership_tsv(set_id, member_entity, member_ids))
+
 
 class TerraWorkspace:
     def __init__(self, namespace: str, name: str, opener=None, token: str | None = None):
@@ -49,6 +64,7 @@ class TerraWorkspace:
         self.name = name
         self._opener = opener or urllib.request.urlopen
         self._token = token
+        self._bucket_name: str | None = None
 
     def rows(self, entity: str) -> list[dict[str, str]]:
         payload = self._request("GET", f"/workspaces/{_q(self.namespace)}/{_q(self.name)}/entities/{_q(entity)}")
@@ -73,6 +89,27 @@ class TerraWorkspace:
         path = Path(os.getcwd()) / f".{entity}.upsert.tsv"
         write_tsv(path, entity, rows)
         body = path.read_bytes()
+        self._request(
+            "POST",
+            f"/workspaces/{_q(self.namespace)}/{_q(self.name)}/flexibleImportEntities",
+            data=body,
+            content_type="text/tab-separated-values",
+        )
+
+    def bucket_name(self) -> str:
+        if self._bucket_name is not None:
+            return self._bucket_name
+        payload = self._request("GET", f"/workspaces/{_q(self.namespace)}/{_q(self.name)}")
+        full = json.loads(payload.decode() or "{}")
+        self._bucket_name = text((full.get("workspace") or {}).get("bucketName"))
+        return self._bucket_name
+
+    def import_membership(self, set_id: str, member_entity: str, member_ids: list[str]) -> None:
+        if not member_ids:
+            return
+        from ampseq_terra.discover import membership_tsv
+
+        body = membership_tsv(set_id, member_entity, member_ids).encode()
         self._request(
             "POST",
             f"/workspaces/{_q(self.namespace)}/{_q(self.name)}/flexibleImportEntities",
